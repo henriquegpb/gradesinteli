@@ -310,9 +310,25 @@
 }
 
 .objectiveValue {
+  width: 7ch;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  text-align: right;
   font-family: var(--font-mono);
   font-size: 0.85rem;
   color: var(--text-primary);
+}
+
+.objectiveValue:hover {
+  border-color: var(--border);
+}
+
+.objectiveValue:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+  outline: none;
 }
 
 .slider {

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { SimulacaoConfig, MetricasModulo, ParticipacaoLetra, ParticipacaoMultipliers, AttendanceData } from "@/types/grades";
 import { fmtNota } from "@/lib/format";
 import { Pencil, X, Settings } from "lucide-react";
@@ -40,7 +40,20 @@ export default function SimulationPanel({
   attendance,
 }: Props) {
   const [showSlider, setShowSlider] = useState(false);
+  const objectiveInput = useRef<HTMLInputElement>(null);
+  const [objectiveDraft, setObjectiveDraft] = useState<string | null>(null);
   const [showMultConfig, setShowMultConfig] = useState(false);
+
+  function handleObjectiveChange(text: string) {
+    if (!/^\d{0,2}([.,]\d{0,2})?$/.test(text)) return;
+    const metaFinal = parseFloat(text.replace(",", "."));
+    if (metaFinal > 10) return;
+
+    setObjectiveDraft(text);
+    if (!Number.isNaN(metaFinal)) {
+      onSimulacaoChange({ ...simulacao, metaFinal });
+    }
+  }
 
   const provaLabel = metricas.provaFeita
     ? "Prova já realizada"
@@ -319,11 +332,28 @@ export default function SimulationPanel({
             <div className={styles.objectiveRow}>
               <span className={styles.objectiveLabel}>Objetivo final</span>
               <div className={styles.objectiveRight}>
-                <span className={styles.objectiveValue}>{simulacao.metaFinal.toFixed(1)}</span>
+                <input
+                  ref={objectiveInput}
+                  className={styles.objectiveValue}
+                  type="text"
+                  inputMode="decimal"
+                  aria-label="Objetivo final"
+                  value={objectiveDraft ?? simulacao.metaFinal.toFixed(2).replace(/0$/, "")}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => handleObjectiveChange(e.target.value)}
+                  onBlur={() => setObjectiveDraft(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
                 <button
                   className={styles.iconBtn}
-                  onClick={() => setShowSlider(!showSlider)}
-                  title="Editar objetivo"
+                  onClick={() => {
+                    setShowSlider(!showSlider);
+                    if (!showSlider) objectiveInput.current?.focus();
+                  }}
+                  aria-expanded={showSlider}
+                  title={showSlider ? "Fechar ajuste do objetivo" : "Editar objetivo"}
                 >
                   {showSlider ? <X size={11} /> : <Pencil size={11} />}
                 </button>
@@ -334,6 +364,7 @@ export default function SimulationPanel({
               <input
                 className={styles.slider}
                 type="range"
+                aria-label="Ajustar objetivo final"
                 min={0}
                 max={10}
                 step={0.5}
